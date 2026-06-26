@@ -1,0 +1,507 @@
+<style>
+    /* RESET & CORE SYSTEM */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        background: #eef4ff;
+        color: #081a2c;
+        font-family: 'Urbanist', sans-serif;
+        overflow: hidden; /* Mengunci scrollbar browser sepenuhnya */
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* SCREEN CARRIER (SLIDESHOW VIEWPORT) */
+    .presentation-viewport {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* CONTAINER TRANSLATION SLIDE */
+    .slides-container {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); /* Efek transisi geser horizontal mulus */
+    }
+
+    /* INDIVIDUAL SLIDE (CONSTRAINED TO 100VW & 100VH) */
+    .slide-page {
+        flex-shrink: 0;
+        width: 100vw;
+        height: 100vh;
+        padding: 80px 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 60%, #eef5ff 100%);
+        position: relative;
+        overflow: hidden;
+        border-right: 1px solid rgba(255, 255, 255, 0.02);
+    }
+
+    /* VISUAL RADIAL GRADIENT GLOW BACKGROUND */
+    .slide-page::before {
+        content: '';
+        position: absolute;
+        top: -200px;
+        right: -200px;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.12) 0%, transparent 70%);
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .slide-content-wrapper {
+        position: relative;
+        z-index: 2;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+    }
+
+    /* HEADINGS & TYPOGRAPHY */
+    h1 { font-size: 84px; line-height: 1.1; font-weight: 700; margin-bottom: 15px; }
+    h1 span, h2 span, h3 span { color: #f59e0b; }
+    .slide-title { font-size: 46px; font-weight: 700; margin-bottom: 35px; border-left: 6px solid #f59e0b; padding-left: 25px; text-align: left; }
+    .subtitle { font-size: 28px; color: #f59e0b; font-weight: 500; margin-top: 15px; }
+    p, li { font-size: 22px; color: #475569; line-height: 1.6; }
+
+    /* GRID LAYOUTS */
+    .grid-layout-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; }
+    .grid-layout-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; width: 100%; }
+    
+    .feature-card { background: #ffffff; padding: 30px; border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .feature-card h3 { color: #f59e0b; font-size: 24px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+    .feature-card p { font-size: 18px; color: #475569; }
+    .icon-header { font-size: 55px; color: #f59e0b; margin-bottom: 25px; }
+    
+    .badge-pill { background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 6px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; display: inline-block; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+    .metric-giant { font-size: 140px; font-weight: 800; color: #f59e0b; line-height: 1; }
+
+    /* DATABASE RELATION TABLE STYLING */
+    .data-table { width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 12px; overflow: hidden; margin-top: 5px; border: 1px solid rgba(255,255,255,0.05); }
+    .data-table th { background: #f59e0b; color: #020617; padding: 14px 20px; text-align: left; font-size: 18px; font-weight: 700; }
+    .data-table td { padding: 12px 20px; border-bottom: 1px solid #e2e8f0; font-size: 17px; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table .field-fk { color: #f59e0b; font-family: monospace; font-weight: bold; }
+
+    /* PERSISTENT HEADER & FOOTER OVERLAYS */
+    .deck-header-overlay { position: absolute; top: 35px; left: 120px; display: flex; align-items: center; gap: 10px; font-size: 16px; color: #475569; font-weight: 600; letter-spacing: 1px; z-index: 10; }
+    .deck-header-overlay i { color: #f59e0b; }
+    .deck-footer-overlay { position: absolute; bottom: 35px; left: 120px; right: 120px; display: flex; justify-content: space-between; align-items: center; color: #475569; font-size: 14px; font-weight: 500; z-index: 10; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; }
+
+    /* HUD NAVIGATION CONTROLS (CANVA STYLE) */
+    .hud-navigation { position: fixed; bottom: 30px; right: 40px; display: flex; align-items: center; gap: 15px; z-index: 100; background: rgba(15, 23, 42, 0.6); padding: 8px 16px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); }
+    .hud-btn { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #f59e0b; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s ease; }
+    .hud-btn:hover { background: #f59e0b; color: #020617; border-color: #f59e0b; }
+    .hud-counter { font-size: 14px; color: #94a3b8; font-weight: 600; letter-spacing: 1px; min-width: 90px; text-align: center; }
+
+    /* LIST BULLET GRAPHICS */
+    .custom-bullet-list { list-style: none; }
+    .custom-bullet-list li { position: relative; padding-left: 35px; margin-bottom: 18px; }
+    .custom-bullet-list li i { position: absolute; left: 0; top: 5px; color: #f59e0b; font-size: 20px; }
+</style>
+
+
+<!-- HUD NAVIGASI DOCKING -->
+<div class="hud-navigation">
+    <button class="hud-btn" id="prevSlideBtn" title="Slide Sebelumnya (Panah Kiri)"><i class="fa-solid fa-chevron-left"></i></button>
+    <span class="hud-counter" id="hudSlideCounter">01 / 12</span>
+    <button class="hud-btn" id="nextSlideBtn" title="Slide Selanjutnya (Panah Kanan)"><i class="fa-solid fa-chevron-right"></i></button>
+</div>
+
+<!-- MAIN VIEWPORT CARRIER -->
+<div class="presentation-viewport">
+    <div class="slides-container" id="slidesContainer">
+
+        <!-- SLIDE 1: HALAMAN JUDUL UTAMA -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> TEMANASUH PITCH DECK</div>
+            <div class="slide-content-wrapper" style="text-align: center; align-items: center;">
+                <div class="icon-header" style="font-size: 75px; margin-bottom: 15px;"><i class="fa-solid fa-cat"></i>&nbsp;&nbsp;<i class="fa-solid fa-dog"></i></div>
+                <h1>Teman<span>Asuh</span></h1>
+                <p class="subtitle">MINI PROJECT</p>
+                <div style="margin-top: 45px; width: 120px; height: 3px; background: #f59e0b; border-radius: 2px;"></div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Dokumen Rencana Teknis &amp; Finansial MVP</span>
+                <span>HALAMAN 01</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: LATAR BELAKANG & PROBLEM -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> ANALISIS MASALAH</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Latar Belakang & <span>Krisis Lapangan</span></h2>
+                <div class="grid-layout-2">
+                    <div class="feature-card">
+                        <div class="icon-header"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <h3>Defisit Anggaran Shelter</h3>
+                        <p>Banyak panti (shelter) penyelamat mandiri kehabisan dana untuk kebutuhan pakan harian dan biaya perawatan medis hewan yang terus membengkak.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="icon-header"><i class="fa-solid fa-ban-smoking"></i></div>
+                        <h3>Aturan Fisik Hunian</h3>
+                        <p>Masyarakat perkotaan pencinta satwa (penghuni kos/apartemen) terkendala regulasi properti yang melarang kehadiran hewan peliharaan secara fisik.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>TemanAsuh: Menghubungkan Kepedulian Tanpa Batasan Ruang</span>
+                <span>HALAMAN 02</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: KONSEP SOLUSI CO-FOSTERING -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> MODEL SOLUSI</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Solusi TemanAsuh: <span>Co-Fostering</span></h2>
+                <div class="grid-layout-2">
+                    <div class="feature-card">
+                        <div class="icon-header" style="color: #f59e0b;"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                        <h3>Adopsi Digital Satwa</h3>
+                        <p>Donatur dapat mengadopsi kucing/anjing secara virtual melalui platform tanpa harus memelihara satwa tersebut secara fisik di rumah.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="icon-header" style="color: #f59e0b;"><i class="fa-solid fa-heart-circle-check"></i></div>
+                        <h3>Sponsorship Tepat Sasaran</h3>
+                        <p>Aliran donasi dialokasikan secara spesifik untuk membiayai kebutuhan pakan dan pengobatan hewan pilihan donatur secara terjadwal.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Sistem Micro-Targeted Animal Sponsorship Berbasis Web</span>
+                <span>HALAMAN 03</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: FORMULA CO-FOSTERING & MULTI-SLOT -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> LOGIKA SISTEM</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Formula Mekanisme <span>Co-Fostering</span></h2>
+                <div class="grid-layout-2" style="align-items: center;">
+                    <div>
+                        <span class="badge-pill">Alokasi Multi-Slot</span>
+                        <p style="margin-bottom: 15px; font-size: 20px;">Biaya pemeliharaan bulanan (pakan & medis) satu ekor satwa asuh dibagi rata ke dalam **Maksimal 3 Slot Kuota Patungan** demi mencegah *overfunding*.</p>
+                        <div class="feature-card" style="background: #ffffff; border-left: 5px solid #f59e0b; padding: 20px;">
+                            <p style="font-family: monospace; font-size: 16px; color: #f59e0b; line-height: 1.5;">
+                                $$\text{Tarif Harian per Slot} = \frac{\text{foodCost} + \text{medicalCost}}{30\text{ hari}} \div 3\text{ slot}$$
+                                $$\text{Durasi Hari Aktif} = \frac{\text{Nominal Transfer}}{\text{Tarif Harian per Slot}}$$
+                            </p>
+                        </div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div class="metric-giant">3</div>
+                        <p class="subtitle" style="margin-top: 5px;">Kapasitas Slot Maksimal per Satwa</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Pencegahan Overfunding Melalui Alokasi Slot Dinamis</span>
+                <span>HALAMAN 04</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: ROLE BASED ACCESS CONTROL -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> OTORISASI SISTEM</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Hak Akses Berbasis Peran <span>(RBAC)</span></h2>
+                <div style="display: flex; gap: 24px; width: 100%;">
+                    <div class="feature-card" style="flex: 1;">
+                        <div class="icon-header" style="font-size: 38px; margin-bottom: 15px;"><i class="fa-solid fa-user-shield"></i></div>
+                        <h3 style="font-size: 24px; margin-bottom: 10px;">SUPER_ADMIN</h3>
+                        <p style="font-size: 17px; color: #94a3b8;">Mengelola dan memverifikasi profil pendaftaran shelter baru serta mengaudit ekosistem platform.</p>
+                    </div>
+                    <div class="feature-card" style="flex: 1;">
+                        <div class="icon-header" style="font-size: 38px; margin-bottom: 15px;"><i class="fa-solid fa-house-paw"></i></div>
+                        <h3 style="font-size: 24px; margin-bottom: 10px;">SHELTER</h3>
+                        <p style="font-size: 17px; color: #94a3b8;">Melakukan CRUD data hewan asuhan di bawah naungannnya, upload berita perkembangan fisik, dan validasi transfer.</p>
+                    </div>
+                    <div class="feature-card" style="flex: 1;">
+                        <div class="icon-header" style="font-size: 38px; margin-bottom: 15px;"><i class="fa-solid fa-hand-holding-heart"></i></div>
+                        <h3 style="font-size: 24px; margin-bottom: 10px;">DONATUR</h3>
+                        <p style="font-size: 17px; color: #94a3b8;">Melakukan pencarian katalog, membooking slot adopsi virtual, unggah resi manual, dan komentar.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Keamanan Akun Terproteksi Autentikasi Stateless JWT</span>
+                <span>HALAMAN 05</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: FITUR UTAMA SISI DONATUR -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> ANTARMUKA APLIKASI</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Fitur Utama: <span>Sisi Donatur</span></h2>
+                <div class="grid-layout-3">
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-magnifying-glass"></i> Pencarian Pintar</h3>
+                        <p>Server-Side Filtering ganda berdasarkan jenis satwa dan kota asal shelter.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-clipboard-check"></i> Proteksi Checkout</h3>
+                        <p>**Terms & Conditions Checklist Pre-Checkout** berupa modal komitmen asuh wajib guna menghindari kecelakaan booking data oleh pengguna.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-timeline"></i> Timeline Dampak</h3>
+                        <p>**Proof-of-Impact Timeline** untuk memantau kemajuan pakan/medis satwa dilengkapi ** Comment Section** untuk menulis pesan doa dukungan.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Interaktivitas UI/UX yang Responsif Berbasis Next.js</span>
+                <span>HALAMAN 06</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: FITUR UTAMA SISI SHELTER & ADMIN -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> DASHBOARD MANAJEMEN</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Fitur Utama: <span>Shelter &amp; Admin</span></h2>
+                <div class="grid-layout-3">
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-chart-line"></i> Dashboard Analisis</h3>
+                        <p>Visualisasi grafik dinamis: **Bar Chart Regional** sebaran wilayah satwa dan **Line Chart Finansial** tren omzet donasi terintegrasi penyaring waktu.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-receipt"></i> Antrean Verifikasi</h3>
+                        <p>**Ledger Verification Queue** mempermudah verifikasi resi donasi manual oleh shelter, otomatis mencatat rekam audit `verifiedById` verifikator.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-pen-to-square"></i> Manajemen Konten</h3>
+                        <p>**Animal &amp; Report CRUD** terstruktur dengan generator tulisan perkembangan fisik serta otomatis menghapus foto usang di cloud storage.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Manajemen Data Real-Time Berbasis NextJS &amp; Material UI Layout</span>
+                <span>HALAMAN 07</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: FITUR LAPISAN SISTEM & BACKEND -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> LAYER SISTEM</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Fitur Otomatis: <span>Backend Engine</span></h2>
+                <div class="grid-layout-3">
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-shield-halved"></i> Transaksi Atomik</h3>
+                        <p>Menggunakan **SQL Atomic Transaction** (`prisma.$transaction`) untuk membungkus alur donasi slot, mencegah kegagalan data atau balapan kuota (*race condition*).</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Proteksi Riwayat</h3>
+                        <p>**Soft Delete Engine (`deletedAt`)** diterapkan pada entitas krusial (Donatur, Shelter, Hewan, Donasi, Comment) agar riwayat log keuangan terlindungi.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3><i class="fa-solid fa-envelope-open-text"></i> Notifikasi SMTP</h3>
+                        <p>**Asynchronous SMTP HTML Mailer** terintegrasi Nodemailer mengirimkan email bukti tanda terima donasi secara non-blocking di balik layar server.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Stabilitas, Keamanan, dan Integritas Data Berbasis ExpressJS</span>
+                <span>HALAMAN 08</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 9: MODEL BISNIS & ARUS FINANSIAL -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> MODEL BISNIS &amp; TRANSPARANSI</div>
+            <div class="slide-content-wrapper">
+                <h2 class="slide-title">Arus Akuntabilitas <span>Finansial</span></h2>
+                <div class="grid-layout-2" style="align-items: center;">
+                    <div style="text-align: center;">
+                        <div class="metric-giant">10%</div>
+                        <p class="subtitle">Platform Fee Operasional</p>
+                    </div>
+                    <div>
+                        <ul class="custom-bullet-list">
+                            <li><i class="fa-solid fa-square-check"></i> <strong>netAmount (90%):</strong> Alokasi dana bersih yang wajib dicairkan secara utuh ke rekening bank shelter.</li>
+                            <li><i class="fa-solid fa-percent"></i> <strong>platformFee (10%):</strong> Potongan otomatis sistem demi pemeliharaan kelayakan server dan database cloud.</li>
+                            <li><i class="fa-solid fa-user-check"></i> <strong>verifiedById:</strong> Kolom pelacak terenkripsi untuk mencatat admin yang bertanggung jawab menyetujui transaksi.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Model Potongan Transparansi Berbasis Kode Bersih Prisma ORM</span>
+                <span>HALAMAN 09</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 10: STRUKTUR DATABASE (ERD) -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> STRUKTUR DATABASE</div>
+            <div class="slide-content-wrapper" style="justify-content: start;">
+                <h2 class="slide-title">Skema Hubungan Tabel <span>(ERD)</span></h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Entitas Utama (1)</th>
+                            <th>Entitas Anak (N)</th>
+                            <th>Atribut Kunci Relasi &amp; Penyelarasan Sistem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>User</strong></td>
+                            <td>Donatur / Shelter</td>
+                            <td><span class="field-fk">userId</span> - Pemisahan profil 1:1 via Cascade onDelete.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Shelter</strong></td>
+                            <td>Hewan</td>
+                            <td><span class="field-fk">shelterId</span> - Menyimpan relasi asal kota dan kategori satwa binaan.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Donatur</strong></td>
+                            <td>Donasi</td>
+                            <td><span class="field-fk">amount, netAmount, platformFee</span> - Riwayat pembagian dana bersih.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hewan</strong></td>
+                            <td>AdoptionPeriod</td>
+                            <td><span class="field-fk">hewanId</span> - Memantau masa tenggat harian via status aktif/kedaluwarsa.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Donasi</strong></td>
+                            <td>User (Admin)</td>
+                            <td><span class="field-fk">verifiedById</span> - Kunci penanda audit verifikator transaksi manual.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Sinkronisasi Penuh Struktur Model Skema Database Prisma ORM</span>
+                <span>HALAMAN 10</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 11: ESTIMASI ANGGARAN MVP -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> ESTIMASI BIAYA</div>
+            <div class="slide-content-wrapper" style="justify-content: start;">
+                <h2 class="slide-title">Anggaran Investasi Pengembangan <span>MVP</span></h2>
+                <table class="data-table" style="max-width: 950px; margin: 0 auto;">
+                    <thead>
+                        <tr>
+                            <th>Komponen Teknis Perangkat Lunak</th>
+                            <th>Estimasi Biaya Rekayasa</th>
+                            <th>Deskripsi Penugasan Komponen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Frontend Engineer</strong></td>
+                            <td>Rp 2.500.000</td>
+                            <td>Penyusunan UI/UX Next.js &amp; Server-Side Search Debounce 300ms</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Backend API Engineer</strong></td>
+                            <td>Rp 3.000.000</td>
+                            <td>Konstruksi API Express.js, Isolasi SQL, &amp; Relasi Skema ORM Prisma</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Database Cloud PostgreSQL</strong></td>
+                            <td>Rp 300.000</td>
+                            <td>Penyewaan Infrastruktur Cloud Server Database Supabase</td>
+                        </tr>
+                        <tr style="background: rgba(245, 158, 11, 0.15); font-weight: bold;">
+                            <td>Total Pembiayaan Rilis</td>
+                            <td style="color: #f59e0b;">Rp 5.800.000</td>
+                            <td>Rencana Anggaran Efektif Berdasarkan Dokumen Target Rilis (10 Juli 2026)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>Infrastruktur Deployment Sisi Client Mengoptimalkan Free Plan Server Vercel</span>
+                <span>HALAMAN 11</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 12: SESI TANYA JAWAB (PENUTUP) -->
+        <div class="slide-page">
+            <div class="deck-header-overlay"><i class="fa-solid fa-paw"></i> SESI PENUTUP</div>
+            <div class="slide-content-wrapper" style="text-align: center; align-items: center;">
+                <h2 style="font-size: 76px; margin-bottom: 10px;"> <span>THANK YOU</span></h2>
+                <p class="subtitle">Terima kasih atas dedikasi bersama demi masa depan satwa telantar</p>
+                <div style="margin-top: 50px; display: flex; gap: 40px; font-size: 20px;">
+                    <span><i class="fa-solid fa-globe" style="color: #f59e0b;"></i> www.temanasuh.app</span>
+                    <span><i class="fa-solid fa-envelope" style="color: #f59e0b;"></i> support@temanasuh.app</span>
+                </div>
+            </div>
+            <div class="deck-footer-overlay">
+                <span>TemanAsuh Dashboard © 2026. All Rights Reserved.</span>
+                <span>HALAMAN 12</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- CODE SCRIPT JAVASCRIPT NAVIGATION SWIPE SYSTEM -->
+<script>
+    let indexSlideAktif = 0;
+    const wadahKontainerSlides = document.getElementById('slidesContainer');
+    const seluruhDaftarSlide = document.querySelectorAll('.slide-page');
+    const teksCounterHUD = document.getElementById('hudSlideCounter');
+
+    function perbaruiPosisiGeserSlide() {
+        // Menggeser kontainer utama secara horizontal berdasarkan persentase index aktif
+        wadahKontainerSlides.style.transform = `translateX(-${indexSlideAktif * 100}vw)`;
+        
+        // Format string teks indikator nomor slide (e.g., 01 / 12)
+        const nomorHalamanFormat = String(indexSlideAktif + 1).padStart(2, '0');
+        const totalHalamanFormat = String(seluruhDaftarSlide.length).padStart(2, '0');
+        teksCounterHUD.innerText = `${nomorHalamanFormat} / ${totalHalamanFormat}`;
+    }
+
+    function lompatKeSlideBerikutnya() {
+        if (indexSlideAktif < seluruhDaftarSlide.length - 1) {
+            indexSlideAktif++;
+            perbaruiPosisiGeserSlide();
+        }
+    }
+
+    function lompatKeSlideSebelumnya() {
+        if (indexSlideAktif > 0) {
+            indexSlideAktif--;
+            perbaruiPosisiGeserSlide();
+        }
+    }
+
+    // BINDING EVENT MOUSE CLICK PADA HUD BUTTONS
+    document.getElementById('nextSlideBtn').addEventListener('click', lompatKeSlideBerikutnya);
+    document.getElementById('prevSlideBtn').addEventListener('click', lompatKeSlideSebelumnya);
+
+    // BINDING EVENT KEYBOARD SYSTEM (PANAH KANAN / PANAH KIRI)
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'ArrowRight' || event.key === ' ') {
+            event.preventDefault(); // Mencegah spasi menggulir default browser
+            lompatKeSlideBerikutnya();
+        } else if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            lompatKeSlideSebelumnya();
+        }
+    });
+</script>
